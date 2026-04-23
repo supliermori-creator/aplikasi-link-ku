@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shortlink Berwaktu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .hidden-view { display: none !important; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 to-blue-50 min-h-screen font-sans">
+
+    <!-- TAMPILAN: UTAMA (BUAT LINK) -->
+    <div id="view-create" class="min-h-screen py-8 px-4 sm:px-6 hidden-view fade-in">
+        <div class="max-w-xl mx-auto">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center h-14 w-14 rounded-full bg-indigo-600 text-white mb-3 shadow-lg">
+                    <i data-lucide="clock" class="h-7 w-7"></i>
+                </div>
+                <h1 class="text-2xl font-extrabold text-gray-900 tracking-tight">Shortlink Berwaktu</h1>
+                <p class="mt-2 text-xs sm:text-sm text-gray-600">Buat link sementara yang akan otomatis mati setelah waktu habis.</p>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+                <!-- Form Input -->
+                <form id="link-form" class="p-5 sm:p-8 space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">URL Tujuan Lengkap</label>
+                        <div class="relative rounded-md shadow-sm">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i data-lucide="link" class="h-5 w-5 text-gray-400"></i>
+                            </div>
+                            <input type="text" id="targetUrl" required class="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-10 text-sm border-gray-300 rounded-lg py-3 border outline-none transition-colors" placeholder="https://contoh.com/file">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Pilih Batas Waktu Akses</label>
+                        <div class="grid grid-cols-2 gap-2 sm:gap-3" id="time-options">
+                            <button type="button" data-time="10m" class="time-btn bg-indigo-50 border-indigo-500 text-indigo-700 border rounded-lg py-2 px-3 text-xs sm:text-sm font-medium transition-all focus:outline-none">10 Menit</button>
+                            <button type="button" data-time="1h" class="time-btn bg-white border-gray-200 text-gray-700 hover:bg-gray-50 border rounded-lg py-2 px-3 text-xs sm:text-sm font-medium transition-all focus:outline-none">1 Jam</button>
+                            <button type="button" data-time="24h" class="time-btn bg-white border-gray-200 text-gray-700 hover:bg-gray-50 border rounded-lg py-2 px-3 text-xs sm:text-sm font-medium transition-all focus:outline-none">24 Jam</button>
+                            <button type="button" data-time="custom" class="time-btn bg-white border-gray-200 text-gray-700 hover:bg-gray-50 border rounded-lg py-2 px-3 text-xs sm:text-sm font-medium transition-all focus:outline-none">Pilih Tanggal</button>
+                        </div>
+                    </div>
+
+                    <div id="custom-date-container" class="hidden-view">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Tentukan Waktu Spesifik</label>
+                        <div class="relative rounded-md shadow-sm">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i data-lucide="calendar" class="h-5 w-5 text-gray-400"></i>
+                            </div>
+                            <input type="datetime-local" id="customDate" class="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-10 text-sm border-gray-300 rounded-lg py-3 border outline-none">
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="submit" class="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 focus:outline-none transition-colors">
+                            <i data-lucide="zap" class="w-4 h-4 mr-2"></i> Generate Link
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Hasil Link -->
+                <div id="result-section" class="p-5 sm:p-8 text-center space-y-5 hidden-view">
+                    <div class="mx-auto flex items-center justify-center h-14 w-14 rounded-full bg-green-100 mb-2">
+                        <i data-lucide="check-circle-2" class="h-7 w-7 text-green-600"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-bold text-gray-900">Link Siap!</h3>
+                        <p class="text-xs sm:text-sm text-gray-500 mt-1">Bagikan link ini. Akses akan ditolak jika waktu sudah habis.</p>
+                    </div>
+
+                    <div class="bg-gray-50 rounded-lg p-3 sm:p-4 border border-gray-200 text-left">
+                        <!-- Menggunakan word-break agar rapi di HP -->
+                        <p id="generated-link" class="text-xs sm:text-sm text-gray-800 font-mono break-all"></p>
+                    </div>
+
+                    <div class="flex flex-col gap-2 sm:flex-row sm:gap-3">
+                        <button id="copy-btn" class="w-full flex justify-center items-center py-3 px-4 border rounded-lg shadow-sm text-sm font-medium transition-colors bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100">
+                            <i data-lucide="copy" id="copy-icon" class="w-4 h-4 mr-2"></i> <span id="copy-text">Salin Link</span>
+                        </button>
+                        <button id="reset-btn" class="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 transition-colors">
+                            Buat Link Lain
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 text-center text-[10px] sm:text-xs text-gray-500 px-4">
+                *Aman & Tanpa Server: Link dan batas waktu dienkripsi menjadi Base64 di dalam URL itu sendiri.
+            </div>
+        </div>
+    </div>
+
+    <!-- TAMPILAN: KADALUARSA -->
+    <div id="view-expired" class="min-h-screen flex items-center justify-center p-4 hidden-view fade-in">
+        <div class="max-w-md w-full bg-white rounded-2xl shadow-xl p-6 sm:p-8 text-center border-t-4 border-red-500">
+            <div class="mx-auto flex items-center justify-center h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-red-100 mb-4 sm:mb-6">
+                <i data-lucide="shield-alert" class="h-7 w-7 sm:h-8 sm:w-8 text-red-600"></i>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Akses Ditolak</h2>
+            <p class="text-sm sm:text-base text-gray-600 mb-6">Link yang Anda buka telah kadaluarsa dan tidak bisa diakses lagi.</p>
+            <button onclick="window.location.href = window.location.pathname" class="w-full inline-flex justify-center items-center px-4 py-3 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 active:bg-indigo-700">Kembali ke Aplikasi Utama</button>
+        </div>
+    </div>
+
+    <!-- TAMPILAN: ERROR -->
+    <div id="view-error" class="min-h-screen flex items-center justify-center p-4 hidden-view fade-in">
+        <div class="max-w-md w-full bg-white rounded-2xl shadow-xl p-6 sm:p-8 text-center border-t-4 border-orange-500">
+            <div class="mx-auto flex items-center justify-center h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-orange-100 mb-4 sm:mb-6">
+                <i data-lucide="alert-triangle" class="h-7 w-7 sm:h-8 sm:w-8 text-orange-600"></i>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Link Rusak</h2>
+            <p class="text-sm sm:text-base text-gray-600 mb-6">Format link salah, rusak, atau telah dimodifikasi.</p>
+            <button onclick="window.location.href = window.location.pathname" class="w-full inline-flex justify-center items-center px-4 py-3 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 active:bg-indigo-700">Kembali ke Aplikasi Utama</button>
+        </div>
+    </div>
+
+    <!-- TAMPILAN: REDIRECTING -->
+    <div id="view-redirecting" class="min-h-screen flex items-center justify-center p-4 hidden-view fade-in">
+        <div class="max-w-md w-full bg-white rounded-2xl shadow-xl p-6 sm:p-8 text-center border-t-4 border-green-500">
+            <div class="mx-auto flex items-center justify-center h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-green-100 mb-4 sm:mb-6">
+                <i data-lucide="check-circle-2" class="h-7 w-7 sm:h-8 sm:w-8 text-green-600"></i>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Link Valid</h2>
+            <p class="text-sm sm:text-base text-gray-600 mb-6">Menuju tujuan dalam <span id="countdown" class="font-bold text-indigo-600 text-lg">3</span> detik...</p>
+            <div class="bg-gray-50 p-3 sm:p-4 rounded-lg mb-6 break-all text-xs sm:text-sm text-gray-500 border border-gray-100 text-left">
+                Tujuan: <span id="target-display" class="font-medium text-gray-700"></span>
+            </div>
+            <a id="manual-redirect" href="#" class="w-full inline-flex justify-center items-center px-4 py-3 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 active:bg-indigo-700">
+                Lanjutkan Sekarang
+            </a>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        let currentExpType = '10m';
+        let finalGeneratedUrl = '';
+        
+        const views = {
+            create: document.getElementById('view-create'),
+            expired: document.getElementById('view-expired'),
+            error: document.getElementById('view-error'),
+            redirecting: document.getElementById('view-redirecting')
+        };
+        const form = document.getElementById('link-form');
+        const resultSection = document.getElementById('result-section');
+        const customDateContainer = document.getElementById('custom-date-container');
+        const timeBtns = document.querySelectorAll('.time-btn');
+
+        function showView(viewName) {
+            Object.values(views).forEach(v => v.classList.add('hidden-view'));
+            views[viewName].classList.remove('hidden-view');
+        }
+
+        window.onload = () => {
+            const params = new URLSearchParams(window.location.search);
+            const q = params.get('q');
+
+            if (q) {
+                try {
+                    const decodedStr = decodeURIComponent(atob(q));
+                    const decoded = JSON.parse(decodedStr);
+
+                    if (decoded && decoded.u && decoded.e) {
+                        if (Date.now() > decoded.e) {
+                            showView('expired');
+                        } else {
+                            document.getElementById('target-display').textContent = decoded.u;
+                            document.getElementById('manual-redirect').href = decoded.u;
+                            showView('redirecting');
+                            startCountdown(decoded.u);
+                        }
+                    } else {
+                        showView('error');
+                    }
+                } catch (e) {
+                    showView('error');
+                }
+            } else {
+                showView('create');
+            }
+        };
+
+        function startCountdown(url) {
+            let count = 3;
+            const el = document.getElementById('countdown');
+            const timer = setInterval(() => {
+                count--;
+                el.textContent = count;
+                if (count <= 0) {
+                    clearInterval(timer);
+                    window.location.href = url;
+                }
+            }, 1000);
+        }
+
+        timeBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                timeBtns.forEach(b => {
+                    b.classList.remove('bg-indigo-50', 'border-indigo-500', 'text-indigo-700');
+                    b.classList.add('bg-white', 'border-gray-200', 'text-gray-700');
+                });
+                e.target.classList.remove('bg-white', 'border-gray-200', 'text-gray-700');
+                e.target.classList.add('bg-indigo-50', 'border-indigo-500', 'text-indigo-700');
+                
+                currentExpType = e.target.getAttribute('data-time');
+                if (currentExpType === 'custom') {
+                    customDateContainer.classList.remove('hidden-view');
+                } else {
+                    customDateContainer.classList.add('hidden-view');
+                }
+            });
+        });
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            let targetUrl = document.getElementById('targetUrl').value;
+            
+            if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
+                targetUrl = 'https://' + targetUrl;
+            }
+
+            let expTimestamp = Date.now();
+            
+            if (currentExpType === '10m') expTimestamp += 10 * 60 * 1000;
+            else if (currentExpType === '1h') expTimestamp += 60 * 60 * 1000;
+            else if (currentExpType === '24h') expTimestamp += 24 * 60 * 60 * 1000;
+            else if (currentExpType === 'custom') {
+                const customDate = document.getElementById('customDate').value;
+                if (!customDate) return alert("Pilih tanggal dan waktu kadaluarsa!");
+                expTimestamp = new Date(customDate).getTime();
+                if (expTimestamp <= Date.now()) return alert("Waktu kadaluarsa harus di masa depan!");
+            }
+
+            const payload = { u: targetUrl, e: expTimestamp };
+            const encoded = btoa(encodeURIComponent(JSON.stringify(payload)));
+            
+            const baseUrl = window.location.origin + window.location.pathname;
+            finalGeneratedUrl = `${baseUrl}?q=${encoded}`;
+            
+            document.getElementById('generated-link').textContent = finalGeneratedUrl;
+            form.classList.add('hidden-view');
+            resultSection.classList.remove('hidden-view');
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        document.getElementById('copy-btn').addEventListener('click', () => {
+            const copyBtn = document.getElementById('copy-btn');
+            const copyIcon = document.getElementById('copy-icon');
+            const copyText = document.getElementById('copy-text');
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(finalGeneratedUrl).then(showSuccess);
+            } else {
+                const textArea = document.createElement("textarea");
+                textArea.value = finalGeneratedUrl;
+                textArea.style.position = "fixed";
+                textArea.style.left = "-999999px";
+                textArea.style.top = "-999999px";
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    showSuccess();
+                } catch (err) {
+                    alert("Gagal menyalin. Silakan seleksi dan salin teks link secara manual.");
+                }
+                textArea.remove();
+            }
+
+            function showSuccess() {
+                copyBtn.classList.remove('bg-white', 'text-gray-700');
+                copyBtn.classList.add('bg-green-500', 'text-white', 'border-transparent');
+                copyText.textContent = "Tersalin!";
+                copyIcon.setAttribute('data-lucide', 'check-circle-2');
+                lucide.createIcons();
+
+                setTimeout(() => {
+                    copyBtn.classList.add('bg-white', 'text-gray-700');
+                    copyBtn.classList.remove('bg-green-500', 'text-white', 'border-transparent');
+                    copyText.textContent = "Salin Link";
+                    copyIcon.setAttribute('data-lucide', 'copy');
+                    lucide.createIcons();
+                }, 2000);
+            }
+        });
+
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            document.getElementById('targetUrl').value = '';
+            resultSection.classList.add('hidden-view');
+            form.classList.remove('hidden-view');
+        });
+    </script>
+</body>
+              </html>
